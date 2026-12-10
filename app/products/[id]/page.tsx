@@ -13,13 +13,13 @@ export async function generateMetadata({ params }: ProductPageProps) {
   try {
     const product = await getProduct(id);
     return {
-      title: `${product.name} - FastOrder`,
+      title: `${product.name} - طيور أبو عبده الزغوي`,
       description:
         product.description ||
         `اشترِ ${product.name} بسعر ${product.price} جنيه`,
     };
   } catch {
-    return { title: "منتج - FastOrder" };
+    return { title: "منتج - طيور أبو عبده الزغوي" };
   }
 }
 

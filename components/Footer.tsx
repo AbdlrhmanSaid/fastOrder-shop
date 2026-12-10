@@ -88,7 +88,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-ink-700 pt-6 text-xs text-ink-400 sm:flex-row">
-          <span>© 2026 FastOrder. جميع الحقوق محفوظة.</span>
+          <span>© 2026 طيور أبو عبده الزغوي. جميع الحقوق محفوظة.</span>
           <span className="stamp text-ink-300">الدفع عند الاستلام</span>
         </div>
       </div>

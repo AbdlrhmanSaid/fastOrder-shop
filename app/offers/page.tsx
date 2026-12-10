@@ -3,8 +3,8 @@ import OfferCard from "@/components/OfferCard";
 import { Tag } from "lucide-react";
 
 export const metadata = {
-  title: "العروض الخاصة - FastOrder",
-  description: "تصفح جميع العروض الخاصة والمميزة في متجر FastOrder",
+  title: "العروض الخاصة - طيور أبو عبده الزغوي",
+  description: "تصفح جميع العروض الخاصة والمميزة في متجر طيور أبو عبده الزغوي",
 };
 
 export const dynamic = "force-dynamic";

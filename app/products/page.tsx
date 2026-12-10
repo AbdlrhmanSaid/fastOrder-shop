@@ -4,8 +4,8 @@ import { Product } from "@/lib/types";
 import { ShoppingBag } from "lucide-react";
 
 export const metadata = {
-  title: "المنتجات - FastOrder",
-  description: "تصفح جميع المنتجات في متجر FastOrder",
+  title: "المنتجات - طيور أبو عبده الزغوي",
+  description: "تصفح جميع المنتجات في متجر طيور أبو عبده الزغوي",
 };
 
 export const dynamic = "force-dynamic";

@@ -63,7 +63,7 @@ export default function Logo({ variant = "header" }: LogoProps) {
   return (
     <Link
       href="/"
-      aria-label="FastOrder — الرئيسية"
+      aria-label="طيور أبو عبده الزغوي — الرئيسية"
       className="group flex items-center gap-2.5"
     >
       <span
@@ -78,12 +78,16 @@ export default function Logo({ variant = "header" }: LogoProps) {
 
       <span className="flex flex-col">
         <span
-          dir="ltr"
           className={`font-display font-bold leading-none tracking-tight ${
-            isFooter ? "text-lg text-paper" : "text-xl text-ink-900 md:text-2xl"
+            isFooter
+              ? "text-lg text-paper"
+              : "text-base text-ink-900 sm:text-xl md:text-2xl"
           }`}
         >
-          Fast<span className={isFooter ? "text-brand-300" : "text-brand-700"}>Order</span>
+          طيور{" "}
+          <span className={isFooter ? "text-brand-300" : "text-brand-700"}>
+            أبو عبده الزغوي
+          </span>
         </span>
         <span
           className={`mt-1 text-[11px] font-bold leading-none ${

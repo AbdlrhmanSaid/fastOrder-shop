@@ -18,8 +18,9 @@ const plex = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "FastOrder | أسرع توصيل",
-  description: "تطبيق FastOrder لطلب وجباتك المفضلة أونلاين بضغطة زر.",
+  title: "طيور أبو عبده الزغوي | طيور ولحوم طازجة",
+  description:
+    "اطلب الطيور واللحوم الطازجة أونلاين من طيور أبو عبده الزغوي مع التوصيل والدفع عند الاستلام.",
 };
 
 export default function RootLayout({
