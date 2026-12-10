@@ -97,13 +97,25 @@ export default async function Home() {
                 <BadgeCheck className="h-4 w-4 text-brand-700" />
                 طلب من غير تسجيل
               </span>
-              <a
-                href="tel:+201016113879"
-                className="inline-flex items-center gap-1.5 text-ink-700 transition-colors hover:text-brand-700"
-              >
+              <span className="inline-flex flex-wrap items-center gap-1.5 text-ink-700">
                 <Phone className="h-4 w-4 text-brand-700" />
-                <span dir="ltr">01016113879</span>
-              </a>
+                <span>التوصيل:</span>
+                <a
+                  href="tel:+201551270329"
+                  dir="ltr"
+                  className="num transition-colors hover:text-brand-700"
+                >
+                  01551270329
+                </a>
+                <span>-</span>
+                <a
+                  href="tel:+201003845619"
+                  dir="ltr"
+                  className="num transition-colors hover:text-brand-700"
+                >
+                  01003845619
+                </a>
+              </span>
             </div>
           </div>
 

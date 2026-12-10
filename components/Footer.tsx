@@ -44,13 +44,36 @@ export default function Footer() {
           <div>
             <h3 className="mb-4 text-sm font-bold text-paper">تواصل معنا</h3>
             <div className="flex flex-col gap-3">
-              <a
-                href="tel:+201016113879"
-                className="flex items-start gap-2.5 text-sm text-ink-300 transition-colors hover:text-paper"
-              >
+              <div className="flex items-start gap-2.5 text-sm text-ink-300">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0" />
-                <span dir="ltr">01016113879 - 01206734290</span>
-              </a>
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span>التوصيل:</span>
+                    <a
+                      href="tel:+201551270329"
+                      dir="ltr"
+                      className="num transition-colors hover:text-paper"
+                    >
+                      01551270329
+                    </a>
+                    <span>-</span>
+                    <a
+                      href="tel:+201003845619"
+                      dir="ltr"
+                      className="num transition-colors hover:text-paper"
+                    >
+                      01003845619
+                    </a>
+                  </div>
+                  <a
+                    href="tel:+201206734290"
+                    dir="ltr"
+                    className="num w-fit transition-colors hover:text-paper"
+                  >
+                    01206734290
+                  </a>
+                </div>
+              </div>
               <Link
                 href="https://asportfolio-mu.vercel.app/"
                 target="_blank"

@@ -59,7 +59,22 @@ export default async function ProductsPage() {
               لا توجد منتجات حالياً
             </h2>
             <p className="mt-2 text-ink-500">
-              جرّب تحديث الصفحة بعد شوية، أو كلمنا على 01016113879
+              جرّب تحديث الصفحة بعد شوية، أو كلمنا للتوصيل على{" "}
+              <a
+                href="tel:+201551270329"
+                dir="ltr"
+                className="num font-semibold text-ink-700 hover:text-brand-700"
+              >
+                01551270329
+              </a>{" "}
+              -{" "}
+              <a
+                href="tel:+201003845619"
+                dir="ltr"
+                className="num font-semibold text-ink-700 hover:text-brand-700"
+              >
+                01003845619
+              </a>
             </p>
           </div>
         )}
