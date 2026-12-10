@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
-import { Cairo } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Reem_Kufi } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { Toaster } from "react-hot-toast";
 
-const cairo = Cairo({
+const reem = Reem_Kufi({
   subsets: ["arabic"],
-  weight: ["400", "600", "700"],
-  variable: "--font-cairo",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-reem",
+});
+
+const plex = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-plex",
 });
 
 export const metadata: Metadata = {
@@ -23,11 +30,22 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body
-        className={`${cairo.variable} antialiased flex flex-col min-h-screen`}
+        className={`${reem.variable} ${plex.variable} flex min-h-screen flex-col antialiased`}
       >
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: {
+              background: "#fffdf7",
+              color: "#1c2a22",
+              border: "1px solid #dcd5c4",
+              borderRadius: "6px",
+            },
+          }}
+        />
       </body>
     </html>
   );

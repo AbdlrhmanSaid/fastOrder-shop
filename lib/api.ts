@@ -52,8 +52,15 @@ export async function createOrder(orderData: any) {
     body: JSON.stringify(orderData),
     cache: "no-store", // تعطيل الـ cache
   });
-  if (!response.ok) throw new Error("فشل في إنشاء الطلب");
-  return response.json();
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    // نعرض سبب الرفض القادم من السيرفر (مثل كمية غير صحيحة أو منتج غير متوفر)
+    throw new Error(data?.message || "فشل في إنشاء الطلب");
+  }
+
+  return data;
 }
 
 export async function getOrder(orderNumber: string) {

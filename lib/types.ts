@@ -8,6 +8,9 @@ export interface Product {
   description?: string;
   price: number;
   unit: "كيلو" | "قطعة";
+  unitType?: "weight" | "piece"; // نوع البيع: بالوزن أو بالقطعة
+  step?: number; // خطوة الكمية (مثال: 0.25 كيلو)
+  minQty?: number; // أقل كمية يمكن طلبها
   inStock: boolean;
 }
 
@@ -40,6 +43,8 @@ export interface CartItem {
   unit: string;
   image: string;
   type: "product" | "offer";
+  step?: number;
+  minQty?: number;
 }
 
 export interface CustomerInfo {
@@ -61,10 +66,18 @@ export interface Order {
     name: string;
     price: number;
     quantity: number;
+    actualQuantity?: number | null;
     unit: string;
+    type?: "product" | "offer";
   }[];
   subTotal: number;
   totalAmount: number;
-  status: "معلق" | "يتم التحضير" | "خرج للتوصيل" | "وصل";
+  status:
+    | "معلق"
+    | "بانتظار تأكيد العميل"
+    | "يتم التحضير"
+    | "خرج للتوصيل"
+    | "وصل"
+    | "ملغي";
   createdAt: string;
 }

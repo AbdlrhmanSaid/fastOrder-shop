@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useCartStore } from "@/store/cartStore";
 import { getPreviousOrders } from "@/lib/localStorage";
 import Image from "next/image";
@@ -11,134 +10,93 @@ import {
   Minus,
   ShoppingCart,
   ArrowLeft,
-  CheckCircle,
-  Copy,
   Package,
 } from "lucide-react";
+import { formatMoney, formatQty, stepQty } from "@/lib/quantity";
+import CheckoutSteps from "@/components/CheckoutSteps";
 
 export default function CartPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { cart, loadCart, isLoaded, removeItem, updateQuantity, getTotal } =
     useCartStore();
 
   const [previousOrders, setPreviousOrders] = useState<string[]>([]);
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [newOrderNumber, setNewOrderNumber] = useState("");
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!isLoaded) {
       loadCart();
     }
     setPreviousOrders(getPreviousOrders());
-
-    const success = searchParams.get("success");
-    const orderNumber = searchParams.get("orderNumber");
-
-    if (success === "true" && orderNumber) {
-      setShowSuccess(true);
-      setNewOrderNumber(orderNumber);
-      router.replace("/cart");
-    }
-  }, [isLoaded, loadCart, searchParams, router]);
+  }, [isLoaded, loadCart]);
 
   const total = getTotal();
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12 flex items-center justify-center">
-        <p className="text-gray-600 font-bold animate-pulse">جاري تحميل السلة...</p>
+      <div className="flex min-h-screen items-center justify-center bg-paper py-12">
+        <p className="animate-pulse font-bold text-ink-500">
+          جاري تحميل السلة...
+        </p>
       </div>
     );
   }
 
   if (cart.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12">
+      <div className="min-h-screen bg-paper py-10 md:py-14">
         <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto">
-            {/* رسالة النجاح عند إتمام طلب سابق */}
-            {showSuccess && newOrderNumber && (
-              <div className="bg-white rounded-2xl shadow-sm p-6 mb-8 border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/30">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-7 h-7 text-indigo-600" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-black text-gray-800 mb-1">تم إرسال طلبك بنجاح! 🎉</h3>
-                    <p className="text-gray-600 mb-4 text-sm">شكراً لك! سيتم التواصل معك قريباً لتأكيد الطلب.</p>
-                    <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
-                      <p className="text-xs text-gray-400 font-bold mb-1 uppercase">رقم الطلب الخاص بك:</p>
-                      <div className="flex items-center justify-between">
-                        <code className="text-2xl font-black text-indigo-600 font-mono tracking-wider">{newOrderNumber}</code>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(newOrderNumber);
-                            setCopied(true);
-                            setTimeout(() => setCopied(false), 2000);
-                          }}
-                          className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                        >
-                          {copied ? <CheckCircle className="w-5 h-5 text-indigo-500" /> : <Copy className="w-5 h-5 text-gray-400" />}
-                        </button>
-                      </div>
-                    </div>
-                    <Link
-                      href={`/track-order?orderNumber=${newOrderNumber}`}
-                      className="inline-flex items-center gap-2 mt-4 bg-gray-900 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-transform active:scale-95"
-                    >
-                      تتبع حالة الطلب
-                    </Link>
-                  </div>
-                </div>
+          <div className="mx-auto max-w-2xl">
+            <div className="ticket p-10 text-center md:p-12">
+              <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-[4px] border border-line bg-paper">
+                <ShoppingCart className="h-8 w-8 text-ink-400" />
               </div>
-            )}
-
-            {/* السلة فارغة */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
-              <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                <ShoppingCart className="w-10 h-10 text-gray-300" />
-              </div>
-              <h2 className="text-2xl font-black text-gray-800 mb-2">السلة فارغة</h2>
-              <p className="text-gray-500 mb-8">يبدو أنك لم تضف أي منتجات إلى سلتك بعد.</p>
+              <h1 className="font-display text-2xl font-bold text-ink-900">
+                السلة فارغة
+              </h1>
+              <p className="mt-2 text-ink-500">
+                يبدو أنك لم تضف أي منتجات إلى سلتك بعد.
+              </p>
               <Link
                 href="/products"
-                className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-black transition-all shadow-lg shadow-indigo-100"
+                className="mt-7 inline-flex items-center gap-2 rounded-[4px] border border-ink-900 bg-brand-700 px-7 py-3.5 font-bold text-white shadow-[3px_3px_0_#1c2a22] transition-all duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#1c2a22]"
               >
                 ابدأ التسوق الآن
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="h-5 w-5" />
               </Link>
             </div>
 
-            {/* الطلبات السابقة */}
             {previousOrders.length > 0 && (
               <div className="mt-10">
-                <h3 className="text-lg font-black text-gray-800 mb-4 flex items-center gap-2 px-2">
-                  <Package className="w-5 h-5 text-indigo-600" />
+                <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-ink-900">
+                  <Package className="h-5 w-5 text-brand-700" />
                   طلباتك الأخيرة
-                </h3>
+                </h2>
                 <div className="grid gap-3">
                   {previousOrders.map((orderNum, index) => (
                     <Link
                       key={orderNum}
                       href={`/track-order?orderNumber=${orderNum}`}
-                      className="flex items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl hover:shadow-md transition-all group"
+                      className="ticket ticket-hover flex items-center justify-between p-4"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center group-hover:bg-indigo-50 transition-colors">
-                          <Package className="w-5 h-5 text-gray-400 group-hover:text-indigo-600" />
+                        <div className="grid h-10 w-10 place-items-center rounded-[3px] border border-line bg-paper">
+                          <Package className="h-5 w-5 text-ink-500" />
                         </div>
                         <div>
-                          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">رقم الطلب</p>
-                          <code className="text-base font-black text-gray-700 font-mono">{orderNum}</code>
+                          <p className="text-[10px] font-bold text-ink-400">
+                            رقم الطلب
+                          </p>
+                          <code className="num font-mono text-base font-bold text-ink-800">
+                            {orderNum}
+                          </code>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         {index === 0 && (
-                          <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-1 rounded-md font-black">الأحدث</span>
+                          <span className="stamp border-brand-700 text-brand-700">
+                            الأحدث
+                          </span>
                         )}
-                        <ArrowLeft className="w-5 h-5 text-gray-300 group-hover:text-indigo-600 group-hover:-translate-x-1 transition-all" />
+                        <ArrowLeft className="h-5 w-5 text-ink-300" />
                       </div>
                     </Link>
                   ))}
@@ -152,101 +110,158 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 md:py-12">
+    <div className="min-h-screen bg-paper py-8 md:py-12">
       <div className="container mx-auto px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-black text-gray-800 mb-2">سلة المشتريات</h1>
-            <p className="text-gray-500 font-medium">
-              لديك <span className="text-indigo-600 font-black">{cart.length}</span> {cart.length === 1 ? "صنف" : "أصناف"} في سلتك
+        <div className="mx-auto max-w-5xl">
+          <CheckoutSteps current={1} />
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="h-[2px] w-7 bg-brand-700" />
+            <p className="text-xs font-bold text-brand-700">خطوة واحدة كمان</p>
+          </div>
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+            <h1 className="font-display text-3xl font-bold text-ink-900 md:text-4xl">
+              سلة المشتريات
+            </h1>
+            <p className="num text-sm font-semibold text-ink-500">
+              <span className="font-bold text-brand-700">{cart.length}</span>{" "}
+              {cart.length === 1 ? "صنف" : "أصناف"} في سلتك
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-6">
-            {cart.map((item) => (
-              <div
-                key={`${item.productId}-${item.type}`}
-                className="flex flex-col sm:flex-row items-center gap-4 p-4 md:p-6 border-b last:border-b-0 hover:bg-gray-50/50 transition-colors"
-              >
-                {/* الجزء العلوي: الصورة والمعلومات */}
-                <div className="flex items-center w-full sm:w-auto gap-4 flex-1">
-                  <div className="relative w-20 h-20 md:w-24 md:h-24 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border border-gray-200">
-                    <Image src={item.image} alt={item.name} fill className="object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-black text-gray-800 text-base md:text-xl truncate mb-1">{item.name}</h3>
-                    <p className="text-sm text-gray-400 font-bold">{item.price} جنيه / {item.unit}</p>
-                  </div>
-                </div>
-
-                {/* الجزء السفلي: التحكم والسعر (يظهر في سطر واحد في الموبايل) */}
-                <div className="flex items-center justify-between w-full sm:w-auto gap-4 md:gap-10 pt-4 sm:pt-0 border-t sm:border-t-0 mt-2 sm:mt-0">
-                  {/* التحكم في الكمية */}
-                  <div className="flex items-center bg-gray-100 rounded-xl p-1 border border-gray-200 shadow-inner">
-                    <button
-                      onClick={() => updateQuantity(item.productId, item.type, item.quantity - 1)}
-                      className="w-8 h-8 flex items-center justify-center bg-white rounded-lg text-gray-600 hover:text-red-500 shadow-sm transition-all active:scale-90"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="w-10 text-center font-black text-gray-800 text-sm md:text-base">{item.quantity}</span>
-                    <button
-                      onClick={() => updateQuantity(item.productId, item.type, item.quantity + 1)}
-                      className="w-8 h-8 flex items-center justify-center bg-white rounded-lg text-gray-600 hover:text-indigo-600 shadow-sm transition-all active:scale-90"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* السعر الإجمالي والحذف */}
-                  <div className="flex items-center gap-4 md:gap-6">
-                    <div className="text-left min-w-[80px]">
-                      <p className="text-lg font-black text-indigo-600 whitespace-nowrap">
-                        {item.price * item.quantity} <span className="text-[10px] font-medium uppercase">جنيه</span>
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+            {/* الأصناف */}
+            <div className="ticket overflow-hidden">
+              {cart.map((item) => (
+                <div
+                  key={`${item.productId}-${item.type}`}
+                  className="flex flex-col gap-4 border-b border-line p-4 last:border-b-0 sm:flex-row sm:items-center md:p-5"
+                >
+                  <div className="flex w-full flex-1 items-center gap-4">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[3px] border border-line bg-paper-deep md:h-24 md:w-24">
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        sizes="96px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate text-base font-bold text-ink-900 md:text-lg">
+                        {item.name}
+                      </h2>
+                      <p className="num mt-1 text-sm font-semibold text-ink-500">
+                        {item.price} جنيه / {item.unit}
                       </p>
                     </div>
-                    <button
-                      onClick={() => removeItem(item.productId, item.type)}
-                      className="p-2.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all border border-transparent hover:border-red-100"
-                      title="حذف من السلة"
-                    >
-                      <Trash2 className="w-5 h-5 md:w-6 md:h-6" />
-                    </button>
+                  </div>
+
+                  <div className="flex w-full items-center justify-between gap-4 border-t border-dashed border-line pt-4 sm:w-auto sm:border-0 sm:pt-0">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() =>
+                          updateQuantity(
+                            item.productId,
+                            item.type,
+                            stepQty(item.quantity, -1, item.step, item.minQty),
+                          )
+                        }
+                        className="grid h-8 w-8 place-items-center rounded-[3px] border border-line bg-surface text-ink-600 transition-colors hover:border-ink-400 hover:text-brand-700"
+                        aria-label="تقليل الكمية"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="num w-9 text-center text-sm font-bold text-ink-900">
+                        {formatQty(item.quantity)}
+                      </span>
+                      <button
+                        onClick={() =>
+                          updateQuantity(
+                            item.productId,
+                            item.type,
+                            stepQty(item.quantity, 1, item.step, item.minQty),
+                          )
+                        }
+                        className="grid h-8 w-8 place-items-center rounded-[3px] border border-line bg-surface text-ink-600 transition-colors hover:border-ink-400 hover:text-brand-700"
+                        aria-label="زيادة الكمية"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <p className="num whitespace-nowrap font-bold text-ink-900">
+                        {formatMoney(item.price * item.quantity)}{" "}
+                        <span className="text-[10px] font-semibold text-ink-400">
+                          جنيه
+                        </span>
+                      </p>
+                      <button
+                        onClick={() => removeItem(item.productId, item.type)}
+                        className="grid h-8 w-8 place-items-center rounded-[3px] border border-transparent text-ink-300 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                        title="حذف من السلة"
+                        aria-label={`حذف ${item.name} من السلة`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-
-          {/* ملخص السلة */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div>
-                <h4 className="text-gray-400 font-bold uppercase tracking-widest text-xs mb-1">المجموع النهائي للاصناف</h4>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-gray-900">{total}</span>
-                  <span className="text-lg font-bold text-gray-500">جنيه مصري</span>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-gray-400 font-medium max-w-[250px]">
-                  * رسوم التوصيل يتم تحديدها بناءً على منطقتك في الخطوة التالية.
-                </p>
-              </div>
+              ))}
             </div>
 
-            <div className="flex flex-col gap-4">
+            {/* الملخص */}
+            <div className="ticket sticky top-24 p-5 md:p-6">
+              <h2 className="font-display text-lg font-bold text-ink-900">
+                ملخص الطلب
+              </h2>
+
+              <div className="perforated mt-4 flex items-center justify-between pt-4 text-sm">
+                <span className="font-semibold text-ink-600">عدد الأصناف</span>
+                <span className="num font-bold text-ink-900">
+                  {cart.length}
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between text-sm">
+                <span className="font-semibold text-ink-600">
+                  المجموع الفرعي
+                </span>
+                <span className="num font-bold text-ink-900">
+                  {formatMoney(total)} جنيه
+                </span>
+              </div>
+
+              <div className="mt-4 border-t border-line pt-4">
+                <p className="text-[11px] font-bold text-ink-400">
+                  المجموع النهائي
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="num font-display text-3xl font-bold text-ink-900">
+                    {formatMoney(total)}
+                  </span>
+                  <span className="text-sm font-semibold text-ink-500">
+                    جنيه مصري
+                  </span>
+                </div>
+              </div>
+
+              <p className="mt-3 border border-dashed border-line bg-paper p-3 text-xs leading-relaxed text-ink-500">
+                رسوم التوصيل يتم تحديدها بناءً على منطقتك في الخطوة التالية.
+              </p>
+
               <Link
                 href="/checkout"
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-center py-5 rounded-2xl font-black text-xl transition-all shadow-lg shadow-indigo-100 transform active:scale-[0.98]"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-[4px] border border-ink-900 bg-brand-700 py-4 text-center font-bold text-white shadow-[3px_3px_0_#1c2a22] transition-all duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#1c2a22]"
               >
                 إتمام عملية الشراء
+                <ArrowLeft className="h-5 w-5" />
               </Link>
               <Link
                 href="/products"
-                className="w-full text-center text-gray-400 hover:text-indigo-600 font-black py-2 transition-colors text-sm"
+                className="mt-2 block py-2 text-center text-sm font-bold text-ink-500 transition-colors hover:text-brand-700"
               >
-                ← العودة لتصفح المزيد من المنتجات
+                العودة لتصفح المزيد من المنتجات
               </Link>
             </div>
           </div>

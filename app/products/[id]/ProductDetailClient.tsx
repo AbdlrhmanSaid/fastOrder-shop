@@ -15,6 +15,13 @@ import {
   PackageX,
 } from "lucide-react";
 import { useState } from "react";
+import {
+  DEFAULT_WEIGHT_STEP,
+  formatMoney,
+  formatQty,
+  normalizeQty,
+  stepQty,
+} from "@/lib/quantity";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -24,7 +31,13 @@ export default function ProductDetailClient({
   product,
 }: ProductDetailClientProps) {
   const { addItem } = useCartStore();
-  const [quantity, setQuantity] = useState(1);
+  // دعم كسور الكيلو: الكمية تتحرك بخطوة المنتج وليس برقم صحيح فقط
+  const step =
+    product.step ?? (product.unit === "كيلو" ? DEFAULT_WEIGHT_STEP : 1);
+  const minQty = Math.max(product.minQty ?? step, step);
+  const [quantity, setQuantity] = useState(() =>
+    normalizeQty(1, step, minQty),
+  );
   const [added, setAdded] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
 
@@ -45,6 +58,8 @@ export default function ProductDetailClient({
       unit: product.unit,
       image: images[0] || "",
       type: "product",
+      step,
+      minQty,
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
@@ -55,53 +70,57 @@ export default function ProductDetailClient({
   const nextImage = () =>
     setActiveIdx((i) => (i === images.length - 1 ? 0 : i + 1));
 
-  const total = product.price * quantity;
+  const total = Math.round(product.price * quantity * 100) / 100;
 
   return (
-    <div className="py-8 px-4">
+    <div className="min-h-screen bg-paper px-4 py-8 pb-28 md:pb-12 md:py-12">
       <div className="container mx-auto max-w-5xl">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="ticket overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-2">
             {/* ════════════════ قسم الصور ════════════════ */}
-            <div className="bg-gradient-to-br from-gray-50 to-indigo-50/30 p-6 flex flex-col gap-4 border-b md:border-b-0 md:border-l border-gray-100">
+            <div className="flex flex-col gap-4 border-b border-line bg-paper-deep p-5 md:border-b-0 md:border-l md:p-6">
               {/* الصورة الرئيسية */}
-              <div className="relative aspect-square rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm">
+              <div className="relative aspect-square overflow-hidden rounded-[3px] border border-line bg-surface">
                 {images.length > 0 ? (
                   <Image
                     src={images[activeIdx]}
                     alt={`${product.name} - صورة ${activeIdx + 1}`}
                     fill
                     sizes="(max-width: 768px) 100vw, 50vw"
-                    className="object-contain p-6 transition-opacity duration-200"
+                    className="object-contain p-6"
                     priority
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 gap-3">
-                    <Tag className="w-16 h-16 opacity-30" />
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-ink-300">
+                    <Tag className="h-16 w-16 opacity-40" />
                     <span className="text-sm">لا توجد صورة</span>
                   </div>
                 )}
+
+                {/* ختم الوحدة */}
+                <span className="stamp absolute right-3 top-4 border-ink-400 bg-surface/90 text-ink-600">
+                  {product.unit}
+                </span>
 
                 {/* أسهم التنقل */}
                 {images.length > 1 && (
                   <>
                     <button
                       onClick={prevImage}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full shadow-md flex items-center justify-center text-gray-600 hover:text-indigo-600 hover:shadow-indigo-100 transition-all z-10"
+                      className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[3px] border border-line bg-surface text-ink-700 shadow-ticket transition-colors hover:text-brand-700"
                       aria-label="الصورة السابقة"
                     >
-                      <ChevronRight className="w-5 h-5" />
+                      <ChevronRight className="h-5 w-5" />
                     </button>
                     <button
                       onClick={nextImage}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full shadow-md flex items-center justify-center text-gray-600 hover:text-indigo-600 hover:shadow-indigo-100 transition-all z-10"
+                      className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[3px] border border-line bg-surface text-ink-700 shadow-ticket transition-colors hover:text-brand-700"
                       aria-label="الصورة التالية"
                     >
-                      <ChevronLeft className="w-5 h-5" />
+                      <ChevronLeft className="h-5 w-5" />
                     </button>
 
-                    {/* مؤشر الصور */}
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs px-3 py-1 rounded-full font-medium">
+                    <div className="num absolute bottom-3 left-1/2 -translate-x-1/2 rounded-[3px] border border-line bg-surface/95 px-2.5 py-1 text-xs font-bold text-ink-600">
                       {activeIdx + 1} / {images.length}
                     </div>
                   </>
@@ -110,15 +129,15 @@ export default function ProductDetailClient({
 
               {/* الصور المصغرة */}
               {images.length > 1 && (
-                <div className="flex gap-2 flex-wrap justify-center">
+                <div className="flex flex-wrap justify-center gap-2">
                   {images.map((img, idx) => (
                     <button
                       key={idx}
                       onClick={() => setActiveIdx(idx)}
-                      className={`relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
+                      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-[3px] border-2 bg-surface transition-all ${
                         activeIdx === idx
-                          ? "border-indigo-500 shadow-md shadow-indigo-100 scale-105"
-                          : "border-gray-200 hover:border-indigo-300 opacity-70 hover:opacity-100"
+                          ? "border-brand-700"
+                          : "border-line opacity-70 hover:opacity-100"
                       }`}
                       aria-label={`صورة ${idx + 1}`}
                     >
@@ -136,34 +155,26 @@ export default function ProductDetailClient({
             </div>
 
             {/* ════════════════ تفاصيل المنتج ════════════════ */}
-            <div className="p-6 md:p-8 flex flex-col gap-5">
-              {/* الوحدة + الاسم */}
+            <div className="flex flex-col gap-5 p-5 md:p-7">
               <div>
-                <span className="inline-block text-xs bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full font-bold mb-3">
-                  {product.unit}
-                </span>
-                <h1 className="text-2xl md:text-3xl font-black text-gray-800 leading-tight">
+                <h1 className="font-display text-2xl font-bold leading-tight text-ink-900 md:text-3xl">
                   {product.name}
                 </h1>
               </div>
 
-              {/* الوصف */}
               {product.description ? (
-                <p className="text-gray-500 text-sm md:text-base leading-relaxed border-t border-gray-100 pt-4">
+                <p className="border-t border-line pt-4 text-sm leading-relaxed text-ink-500 md:text-base">
                   {product.description}
                 </p>
               ) : null}
 
-              {/* السعر */}
-              <div className="border-t border-gray-100 pt-4">
-                <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mb-1">
-                  السعر
-                </p>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-black text-indigo-600">
+              <div className="border-t border-line pt-4">
+                <p className="text-xs font-bold text-ink-400">السعر</p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="num font-display text-4xl font-bold text-ink-900">
                     {product.price.toLocaleString("ar-EG")}
                   </span>
-                  <span className="text-base font-medium text-gray-400">
+                  <span className="text-sm font-semibold text-ink-500">
                     جنيه / {product.unit}
                   </span>
                 </div>
@@ -172,13 +183,13 @@ export default function ProductDetailClient({
               {/* حالة التوفر */}
               <div>
                 {product.inStock ? (
-                  <span className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full text-sm font-bold border border-emerald-200">
-                    <PackageCheck className="w-4 h-4" />
+                  <span className="inline-flex items-center gap-2 rounded-[3px] border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800">
+                    <PackageCheck className="h-4 w-4" />
                     متوفر في المخزن
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2 rounded-full text-sm font-bold border border-red-200">
-                    <PackageX className="w-4 h-4" />
+                  <span className="inline-flex items-center gap-2 rounded-[3px] border border-brand-300 bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-800">
+                    <PackageX className="h-4 w-4" />
                     غير متوفر حالياً
                   </span>
                 )}
@@ -186,65 +197,70 @@ export default function ProductDetailClient({
 
               {/* التحكم في الكمية + الإجمالي + الزر */}
               {product.inStock && (
-                <div className="border-t border-gray-100 pt-5 space-y-4 mt-auto">
-                  {/* الكمية */}
+                <div className="mt-auto space-y-4 border-t border-line pt-5">
                   <div>
-                    <p className="text-sm font-bold text-gray-600 mb-2">
+                    <p className="mb-2 text-sm font-bold text-ink-700">
                       الكمية
                     </p>
-                    <div className="flex items-center gap-3 bg-gray-50 rounded-xl p-2 border border-gray-100 w-fit">
+                    <div className="flex w-fit items-center gap-3 rounded-[3px] border border-line bg-paper p-1.5">
                       <button
                         onClick={() =>
-                          setQuantity(Math.max(1, quantity - 1))
+                          setQuantity((current) =>
+                            stepQty(current, -1, step, minQty),
+                          )
                         }
-                        className="w-9 h-9 flex items-center justify-center bg-white rounded-lg text-gray-600 hover:text-red-500 shadow-sm border border-gray-100 transition-colors"
+                        className="grid h-9 w-9 place-items-center rounded-[3px] border border-line bg-surface text-ink-600 transition-colors hover:text-brand-700"
                         aria-label="تقليل الكمية"
                       >
-                        <Minus className="w-4 h-4" />
+                        <Minus className="h-4 w-4" />
                       </button>
-                      <span className="text-xl font-black text-gray-800 min-w-8 text-center">
-                        {quantity}
+                      <span className="num min-w-8 text-center text-lg font-bold text-ink-900">
+                        {formatQty(quantity)}
                       </span>
                       <button
-                        onClick={() => setQuantity(quantity + 1)}
-                        className="w-9 h-9 flex items-center justify-center bg-white rounded-lg text-gray-600 hover:text-indigo-600 shadow-sm border border-gray-100 transition-colors"
+                        onClick={() =>
+                          setQuantity((current) =>
+                            stepQty(current, 1, step, minQty),
+                          )
+                        }
+                        className="grid h-9 w-9 place-items-center rounded-[3px] border border-line bg-surface text-ink-600 transition-colors hover:text-brand-700"
                         aria-label="زيادة الكمية"
                       >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
 
-                  {/* الإجمالي */}
-                  <div className="flex items-center justify-between bg-indigo-50 rounded-xl px-5 py-3 border border-indigo-100">
-                    <span className="text-sm font-bold text-indigo-700">
+                  <div className="flex items-center justify-between border border-dashed border-line bg-paper px-4 py-3">
+                    <span className="text-sm font-bold text-ink-600">
                       الإجمالي
                     </span>
-                    <span className="text-2xl font-black text-indigo-700 flex items-baseline gap-1">
-                      {total.toLocaleString("ar-EG")}
-                      <span className="text-sm font-medium">جنيه</span>
+                    <span className="num flex items-baseline gap-1 font-display text-2xl font-bold text-ink-900">
+                      {formatMoney(total)}
+                      <span className="text-xs font-semibold text-ink-500">
+                        جنيه
+                      </span>
                     </span>
                   </div>
 
-                  {/* زر الإضافة للسلة */}
                   <button
                     id="add-to-cart-btn"
                     onClick={handleAddToCart}
                     disabled={added}
-                    className={`w-full py-4 rounded-xl font-black flex items-center justify-center gap-3 text-base transition-all duration-300 active:scale-95 ${
+                    className={`flex w-full items-center justify-center gap-3 rounded-[4px] border py-3.5 text-base font-bold transition-all duration-150 active:translate-y-[1px] ${
                       added
-                        ? "bg-gray-800 text-white shadow-none"
-                        : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-200 hover:shadow-indigo-300"
+                        ? "border-ink-900 bg-ink-900 text-paper shadow-none"
+                        : "border-ink-900 bg-brand-700 text-white shadow-[3px_3px_0_#1c2a22] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#1c2a22]"
                     }`}
                   >
                     {added ? (
                       <>
-                        <Check className="w-5 h-5" />
+                        <Check className="h-5 w-5" />
                         تمت الإضافة للسلة
                       </>
                     ) : (
                       <>
-                        <ShoppingCart className="w-5 h-5" />
+                        <ShoppingCart className="h-5 w-5" />
                         إضافة لطلبك
                       </>
                     )}
@@ -255,6 +271,57 @@ export default function ProductDetailClient({
           </div>
         </div>
       </div>
+
+      {/* شريط إضافة سريع للموبايل — الزر الأساسي دايمًا في متناول اليد */}
+      {product.inStock && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-4 py-3 shadow-[0_-3px_0_rgba(27,42,34,0.06)] md:hidden">
+          <div className="mx-auto flex max-w-5xl items-center gap-3">
+            <div className="flex shrink-0 items-center gap-1 rounded-[3px] border border-line bg-paper p-1">
+              <button
+                onClick={() =>
+                  setQuantity((current) => stepQty(current, -1, step, minQty))
+                }
+                className="grid h-8 w-8 place-items-center rounded-[3px] bg-surface text-ink-600"
+                aria-label="تقليل الكمية"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="num min-w-9 text-center text-sm font-bold text-ink-900">
+                {formatQty(quantity)}
+              </span>
+              <button
+                onClick={() =>
+                  setQuantity((current) => stepQty(current, 1, step, minQty))
+                }
+                className="grid h-8 w-8 place-items-center rounded-[3px] bg-surface text-ink-600"
+                aria-label="زيادة الكمية"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              onClick={handleAddToCart}
+              disabled={added}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-[4px] border border-ink-900 py-3 text-sm font-bold transition-colors ${
+                added ? "bg-ink-900 text-paper" : "bg-brand-700 text-white"
+              }`}
+            >
+              {added ? (
+                <>
+                  <Check className="h-4 w-4" />
+                  تمت الإضافة
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="h-4 w-4" />
+                  أضف للسلة — {formatMoney(total)} جنيه
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

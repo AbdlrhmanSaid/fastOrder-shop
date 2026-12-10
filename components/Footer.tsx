@@ -1,77 +1,72 @@
 import Link from "next/link";
 import { Phone, User } from "lucide-react";
+import Logo from "@/components/Logo";
+
+const quickLinks = [
+  { href: "/", label: "الرئيسية" },
+  { href: "/products", label: "المنتجات" },
+  { href: "/offers", label: "العروض" },
+  { href: "/track-order", label: "تتبع الطلب" },
+];
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-800 text-white mt-auto">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* معلومات التواصل */}
+    <footer className="mt-auto bg-ink-900 text-ink-200">
+      <div className="h-[3px] w-full bg-brand-700" />
+      <div className="container mx-auto px-4 py-12">
+        <div className="grid gap-10 md:grid-cols-3">
+          {/* العلامة */}
           <div>
-            <h3 className="text-xl font-bold mb-4">تواصل معنا</h3>
+            <Logo variant="footer" />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-300">
+              طيور ولحوم طازجة وعروض متجددة، مع توصيل لمنطقتك والدفع عند
+              الاستلام.
+            </p>
+          </div>
+
+          {/* روابط سريعة */}
+          <div>
+            <h3 className="mb-4 text-sm font-bold text-paper">روابط سريعة</h3>
+            <div className="flex flex-col gap-2.5">
+              {quickLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="w-fit text-sm text-ink-300 transition-colors hover:text-paper"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* تواصل */}
+          <div>
+            <h3 className="mb-4 text-sm font-bold text-paper">تواصل معنا</h3>
             <div className="flex flex-col gap-3">
               <a
                 href="tel:+201016113879"
-                className="flex items-center gap-2 hover:text-indigo-400 transition-colors"
+                className="flex items-start gap-2.5 text-sm text-ink-300 transition-colors hover:text-paper"
               >
-                <Phone className="w-5 h-5" />
-                <span>01016113879 - 01206734290</span>
+                <Phone className="mt-0.5 h-4 w-4 shrink-0" />
+                <span dir="ltr">01016113879 - 01206734290</span>
               </a>
               <Link
                 href="https://asportfolio-mu.vercel.app/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-slate-300"
+                className="flex items-center gap-2.5 text-sm text-ink-300 transition-colors hover:text-paper"
               >
-                <User className="w-5 h-5" />
+                <User className="h-4 w-4 shrink-0" />
                 <span>Abdelrhman Saeid</span>
               </Link>
             </div>
           </div>
-
-          {/* روابط سريعة */}
-          <div>
-            <h3 className="text-xl font-bold mb-4">روابط سريعة</h3>
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/"
-                className="hover:text-indigo-400 transition-colors text-slate-300"
-              >
-                الرئيسية
-              </Link>
-              <Link
-                href="/products"
-                className="hover:text-indigo-400 transition-colors text-slate-300"
-              >
-                المنتجات
-              </Link>
-              <Link
-                href="/offers"
-                className="hover:text-indigo-400 transition-colors text-slate-300"
-              >
-                العروض
-              </Link>
-              <Link
-                href="/track-order"
-                className="hover:text-indigo-400 transition-colors text-slate-300"
-              >
-                تتبع الطلب
-              </Link>
-            </div>
-          </div>
-
-          {/* عن المتجر */}
-          <div>
-            <h3 className="text-xl font-bold mb-4">عن FastOrder</h3>
-            <p className="text-gray-300 leading-relaxed">
-              تطبيق FastOrder يوفر لك أسرع تجربة لطلب احتياجاتك أونلاين بضغطة
-              زر. نوفر خدمة التوصيل لجميع المناطق بجودة وسرعة استثنائية.
-            </p>
-          </div>
         </div>
 
-        <div className="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400">
-          <p>© 2026 FastOrder. جميع الحقوق محفوظة.</p>
+        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-ink-700 pt-6 text-xs text-ink-400 sm:flex-row">
+          <span>© 2026 FastOrder. جميع الحقوق محفوظة.</span>
+          <span className="stamp text-ink-300">الدفع عند الاستلام</span>
         </div>
       </div>
     </footer>

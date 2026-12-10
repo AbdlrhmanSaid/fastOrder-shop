@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCartStore } from "@/store/cartStore";
 import { getAreas, createOrder } from "@/lib/api";
@@ -9,8 +9,24 @@ import {
   saveCustomerInfo,
   addOrderNumber,
 } from "@/lib/localStorage";
+import {
+  getSavedAddresses,
+  upsertAddress,
+  deleteAddress,
+  SavedAddress,
+} from "@/lib/addresses";
 import { Area } from "@/lib/types";
-import { ShoppingCart, User, MapPin, Phone, Home, Loader2 } from "lucide-react";
+import {
+  ShoppingCart,
+  User,
+  MapPin,
+  Phone,
+  Home,
+  Loader2,
+  Trash2,
+} from "lucide-react";
+import { formatMoney, formatQty } from "@/lib/quantity";
+import CheckoutSteps from "@/components/CheckoutSteps";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -28,17 +44,24 @@ export default function CheckoutPage() {
     address: "",
   });
 
-  const [selectedArea, setSelectedArea] = useState<Area | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
   useEffect(() => {
     if (!isLoaded) {
       loadCart();
     }
 
-    // تحميل بيانات العميل المحفوظة
+    // تحميل العناوين المحفوظة وبيانات العميل الأخيرة
+    const addresses = getSavedAddresses();
+    setSavedAddresses(addresses);
+
     const savedInfo = getCustomerInfo();
     if (savedInfo) {
       setFormData(savedInfo);
+    } else if (addresses.length > 0) {
+      const { name, phone, area, address } = addresses[0];
+      setFormData({ name, phone, area, address });
     }
 
     // تحميل المناطق
@@ -47,19 +70,37 @@ export default function CheckoutPage() {
       .catch((err) => console.error("Error loading areas:", err));
   }, [isLoaded, loadCart]);
 
-  useEffect(() => {
-    // تحديث المنطقة المختارة
-    if (formData.area) {
-      const area = areas.find((a) => a.name === formData.area);
-      setSelectedArea(area || null);
-    } else {
-      setSelectedArea(null);
-    }
-  }, [formData.area, areas]);
+  // المنطقة المختارة تتحدد من البيانات نفسها بدل ما تتخزن في حالة مستقلة
+  const selectedArea = useMemo<Area | null>(
+    () => areas.find((area) => area.name === formData.area) ?? null,
+    [areas, formData.area],
+  );
+
+  const applyAddress = (saved: SavedAddress) => {
+    setFormData({
+      name: saved.name,
+      phone: saved.phone,
+      area: saved.area,
+      address: saved.address,
+    });
+  };
+
+  const removeAddress = (id: string) => {
+    setSavedAddresses(deleteAddress(id));
+  };
 
   const subTotal = getTotal();
   const deliveryPrice = selectedArea?.deliveryPrice || 0;
   const totalAmount = subTotal + deliveryPrice;
+
+  // إرجاع العميل للسلة فقط عند فتح الصفحة بسلة فارغة، وليس بعد إتمام الطلب
+  useEffect(() => {
+    if (!isLoaded || orderPlaced) return;
+
+    if (cart.length === 0) {
+      router.push("/cart");
+    }
+  }, [isLoaded, orderPlaced, cart.length, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,25 +124,24 @@ export default function CheckoutPage() {
     setLoading(true);
 
     try {
-      // حفظ بيانات العميل
+      // حفظ بيانات العميل والعنوان لاستخدامه في الطلبات القادمة
       saveCustomerInfo(formData);
+      upsertAddress(formData);
 
-      // إنشاء الطلب
+      // إنشاء الطلب — الأسعار والإجماليات تُحسب في الباك إند من الداتابيز
       const orderData = {
         customerName: formData.name,
         phone: formData.phone,
         area: formData.area,
         address: formData.address,
-        deliveryPrice,
         items: cart.map((item) => ({
           productId: item.productId,
           name: item.name,
           price: item.price,
           quantity: item.quantity,
           unit: item.unit,
+          type: item.type,
         })),
-        subTotal,
-        totalAmount,
       };
 
       const response = await createOrder(orderData);
@@ -109,69 +149,140 @@ export default function CheckoutPage() {
       // حفظ رقم الطلب
       addOrderNumber(response.orderNumber);
 
+      // نعلّم أن الطلب تم قبل تفريغ السلة حتى لا يعيد التوجيه إلى السلة
+      setOrderPlaced(true);
+
       // مسح السلة
       clearCart();
 
-      // التوجيه لصفحة الـ cart مع رقم الطلب
-      router.push(`/cart?success=true&orderNumber=${response.orderNumber}`);
-    } catch (err: any) {
-      setError(err.message || "حدث خطأ أثناء إنشاء الطلب");
+      // التوجيه لصفحة نجاح الطلب بدل السلة الفارغة
+      router.push(`/order-success?orderNumber=${response.orderNumber}`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "حدث خطأ أثناء إنشاء الطلب",
+      );
       setLoading(false);
     }
   };
 
-  if (!isLoaded) {
+  if (!isLoaded || (cart.length === 0 && orderPlaced)) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12">
+      <div className="min-h-screen bg-paper py-12">
         <div className="container mx-auto px-4 text-center">
-          <p className="text-gray-600">جاري التحميل...</p>
+          <p className="text-ink-500">
+            {orderPlaced
+              ? "جاري التحويل إلى صفحة تأكيد الطلب..."
+              : "جاري التحميل..."}
+          </p>
         </div>
       </div>
     );
   }
 
   if (cart.length === 0) {
-    router.push("/cart");
     return null;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
+    <div className="min-h-screen bg-paper py-8 md:py-12">
       <div className="container mx-auto px-4">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl font-bold text-gray-800 mb-8">إتمام الطلب</h1>
+        <div className="mx-auto max-w-5xl">
+          <CheckoutSteps current={2} />
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="h-[2px] w-7 bg-brand-700" />
+            <p className="text-xs font-bold text-brand-700">
+              المرحلة الأخيرة قبل التجهيز
+            </p>
+          </div>
+          <div className="mb-8 border-b border-line pb-4">
+            <h1 className="font-display text-3xl font-bold text-ink-900 md:text-4xl">
+              إتمام الطلب
+            </h1>
+            <p className="mt-2 text-sm text-ink-500">
+              اكتب بيانات التوصيل، وراجع ملخص الطلب قبل التأكيد.
+            </p>
+          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {savedAddresses.length > 0 && (
+            <div className="ticket mb-6 p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-brand-700" />
+                <h2 className="font-display text-base font-bold text-ink-900">
+                  عناوينك المحفوظة
+                </h2>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {savedAddresses.map((saved) => (
+                  <div
+                    key={saved.id}
+                    className="flex items-start gap-2 border border-line bg-paper p-3 transition-colors hover:border-ink-400"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => applyAddress(saved)}
+                      className="flex-1 text-right"
+                    >
+                      <span className="block text-sm font-bold text-ink-900">
+                        {saved.label}
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-500">
+                        {saved.address}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink-400">
+                        {saved.name} — {saved.phone}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => removeAddress(saved.id)}
+                      className="grid h-7 w-7 place-items-center rounded-[3px] text-ink-300 transition-colors hover:bg-brand-50 hover:text-brand-700"
+                      aria-label={`حذف عنوان ${saved.label}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
             {/* نموذج البيانات */}
-            <div className="lg:col-span-2">
-              <form
-                onSubmit={handleSubmit}
-                className="bg-white rounded-lg shadow-md p-6"
-              >
-                <h2 className="text-2xl font-bold text-gray-800 mb-6">
+            <div>
+              <form onSubmit={handleSubmit} className="ticket p-5 md:p-6">
+                <h2 className="font-display text-xl font-bold text-ink-900">
                   بيانات التوصيل
                 </h2>
+                <p className="mt-1 text-xs text-ink-500">
+                  كل الحقول مطلوبة عشان نقدر نوصّل الطلب صح.
+                </p>
 
                 {error && (
-                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
+                  <div className="mt-4 border border-brand-300 bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800">
                     {error}
                   </div>
                 )}
 
-                <div className="space-y-4">
+                <div className="mt-5 grid gap-4">
                   {/* الاسم */}
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">
-                      <User className="w-4 h-4 inline ml-2" />
+                    <label
+                      htmlFor="customer-name"
+                      className="mb-2 flex items-center gap-2 text-sm font-bold text-ink-700"
+                    >
+                      <User className="h-4 w-4 text-brand-700" />
                       الاسم الكامل
                     </label>
                     <input
+                      id="customer-name"
                       type="text"
                       value={formData.name}
                       onChange={(e) =>
                         setFormData({ ...formData, name: e.target.value })
                       }
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="field"
                       placeholder="أدخل اسمك الكامل"
                       required
                     />
@@ -179,17 +290,22 @@ export default function CheckoutPage() {
 
                   {/* رقم الهاتف */}
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">
-                      <Phone className="w-4 h-4 inline ml-2" />
+                    <label
+                      htmlFor="customer-phone"
+                      className="mb-2 flex items-center gap-2 text-sm font-bold text-ink-700"
+                    >
+                      <Phone className="h-4 w-4 text-brand-700" />
                       رقم الهاتف
                     </label>
                     <input
+                      id="customer-phone"
                       type="tel"
+                      dir="ltr"
                       value={formData.phone}
                       onChange={(e) =>
                         setFormData({ ...formData, phone: e.target.value })
                       }
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="field num text-right"
                       placeholder="01xxxxxxxxx"
                       required
                     />
@@ -197,22 +313,26 @@ export default function CheckoutPage() {
 
                   {/* المنطقة */}
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">
-                      <MapPin className="w-4 h-4 inline ml-2" />
+                    <label
+                      htmlFor="customer-area"
+                      className="mb-2 flex items-center gap-2 text-sm font-bold text-ink-700"
+                    >
+                      <MapPin className="h-4 w-4 text-brand-700" />
                       المنطقة
                     </label>
                     <select
+                      id="customer-area"
                       value={formData.area}
                       onChange={(e) =>
                         setFormData({ ...formData, area: e.target.value })
                       }
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="field"
                       required
                     >
                       <option value="">اختر المنطقة</option>
                       {areas.map((area) => (
                         <option key={area._id} value={area.name}>
-                          {area.name}
+                          {area.name} — {area.deliveryPrice} جنيه
                         </option>
                       ))}
                     </select>
@@ -220,16 +340,20 @@ export default function CheckoutPage() {
 
                   {/* العنوان */}
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 mb-2">
-                      <Home className="w-4 h-4 inline ml-2" />
+                    <label
+                      htmlFor="customer-address"
+                      className="mb-2 flex items-center gap-2 text-sm font-bold text-ink-700"
+                    >
+                      <Home className="h-4 w-4 text-brand-700" />
                       العنوان بالتفصيل
                     </label>
                     <textarea
+                      id="customer-address"
                       value={formData.address}
                       onChange={(e) =>
                         setFormData({ ...formData, address: e.target.value })
                       }
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      className="field resize-none"
                       placeholder="الشارع، رقم المبنى، الدور، الشقة..."
                       rows={3}
                       required
@@ -240,16 +364,16 @@ export default function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white py-4 rounded-lg font-bold text-lg transition-colors flex items-center justify-center gap-2"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-[4px] border border-ink-900 bg-brand-700 py-3.5 font-bold text-white shadow-[3px_3px_0_#1c2a22] transition-all duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#1c2a22] disabled:translate-x-0 disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-ink-300 disabled:bg-ink-300 disabled:shadow-none"
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <Loader2 className="h-5 w-5 animate-spin" />
                       جاري إرسال الطلب...
                     </>
                   ) : (
                     <>
-                      <ShoppingCart className="w-5 h-5" />
+                      <ShoppingCart className="h-5 w-5" />
                       تأكيد الطلب
                     </>
                   )}
@@ -258,53 +382,56 @@ export default function CheckoutPage() {
             </div>
 
             {/* ملخص الطلب */}
-            <div className="lg:col-span-1">
-              <div className="bg-white rounded-lg shadow-md p-6 sticky top-24">
-                <h3 className="text-xl font-bold text-gray-800 mb-4">
-                  ملخص الطلب
-                </h3>
+            <div className="ticket sticky top-24 p-5">
+              <h2 className="font-display text-lg font-bold text-ink-900">
+                ملخص الطلب
+              </h2>
 
-                <div className="space-y-3 mb-6">
-                  {cart.map((item) => (
-                    <div
-                      key={`${item.productId}-${item.type}`}
-                      className="flex justify-between text-sm"
-                    >
-                      <span className="text-gray-600">
-                        {item.name} × {item.quantity}
-                      </span>
-                      <span className="font-bold text-gray-800">
-                        {item.price * item.quantity} جنيه
-                      </span>
-                    </div>
-                  ))}
+              <div className="perforated mt-4 space-y-3 pt-4">
+                {cart.map((item) => (
+                  <div
+                    key={`${item.productId}-${item.type}`}
+                    className="flex justify-between gap-3 text-sm"
+                  >
+                    <span className="text-ink-600">
+                      {item.name} × {formatQty(item.quantity)} {item.unit}
+                    </span>
+                    <span className="num shrink-0 font-bold text-ink-900">
+                      {formatMoney(item.price * item.quantity)} جنيه
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-ink-500">المجموع الفرعي</span>
+                  <span className="num font-bold text-ink-900">
+                    {formatMoney(subTotal)} جنيه
+                  </span>
                 </div>
 
-                <div className="border-t pt-4 space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">المجموع الفرعي:</span>
-                    <span className="font-bold text-gray-800">
-                      {subTotal} جنيه
-                    </span>
-                  </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-500">رسوم التوصيل</span>
+                  <span className="num font-bold text-ink-900">
+                    {formatMoney(deliveryPrice)} جنيه
+                  </span>
+                </div>
 
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">رسوم التوصيل:</span>
-                    <span className="font-bold text-gray-800">
-                      {deliveryPrice} جنيه
+                <div className="flex items-center justify-between border-t border-dashed border-line pt-3">
+                  <span className="font-bold text-ink-900">الإجمالي</span>
+                  <span className="num font-display text-2xl font-bold text-brand-700">
+                    {formatMoney(totalAmount)}{" "}
+                    <span className="text-xs font-semibold text-ink-500">
+                      جنيه
                     </span>
-                  </div>
-
-                  <div className="border-t pt-2 flex justify-between">
-                    <span className="text-lg font-bold text-gray-800">
-                      الإجمالي:
-                    </span>
-                    <span className="text-2xl font-bold text-indigo-600">
-                      {totalAmount} جنيه
-                    </span>
-                  </div>
+                  </span>
                 </div>
               </div>
+
+              <p className="mt-4 border border-dashed border-line bg-paper p-3 text-xs leading-relaxed text-ink-500">
+                الدفع عند الاستلام. هيتم التواصل معك لتأكيد الطلب قبل التجهيز.
+              </p>
             </div>
           </div>
         </div>

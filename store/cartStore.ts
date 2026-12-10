@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { CartItem } from "@/lib/types";
+import { normalizeQty } from "@/lib/quantity";
 import {
   getCart,
   saveCart,
@@ -37,7 +38,13 @@ export const useCartStore = create<CartStore>((set, get) => ({
   },
 
   addItem: (item) => {
-    addToCartLS(item);
+    const step = item.step ?? 1;
+    const minQty = Math.max(item.minQty ?? step, step);
+
+    addToCartLS({
+      ...item,
+      quantity: normalizeQty(item.quantity, step, minQty),
+    });
     set({ cart: getCart() });
   },
 
@@ -47,10 +54,20 @@ export const useCartStore = create<CartStore>((set, get) => ({
   },
 
   updateQuantity: (productId, type, quantity) => {
-    if (quantity <= 0) {
+    const item = get().cart.find(
+      (cartItem) => cartItem.productId === productId && cartItem.type === type,
+    );
+    const step = item?.step ?? 1;
+    const minQty = Math.max(item?.minQty ?? step, step);
+
+    if (quantity < minQty) {
       get().removeItem(productId, type);
     } else {
-      updateCartItemQuantityLS(productId, type, quantity);
+      updateCartItemQuantityLS(
+        productId,
+        type,
+        normalizeQty(quantity, step, minQty),
+      );
       set({ cart: getCart() });
     }
   },
@@ -62,7 +79,12 @@ export const useCartStore = create<CartStore>((set, get) => ({
 
   getTotal: () => {
     const { cart } = get();
-    return cart.reduce((total, item) => total + item.price * item.quantity, 0);
+    const total = cart.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+
+    return Math.round((total + Number.EPSILON) * 100) / 100;
   },
 
   getItemCount: () => {

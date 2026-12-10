@@ -6,6 +6,12 @@ import { Product } from "@/lib/types";
 import { useCartStore } from "@/store/cartStore";
 import { ShoppingCart, Check, Plus, Minus, Eye } from "lucide-react";
 import { useState } from "react";
+import {
+  DEFAULT_WEIGHT_STEP,
+  formatQty,
+  normalizeQty,
+  stepQty,
+} from "@/lib/quantity";
 
 interface ProductCardProps {
   product: Product;
@@ -13,7 +19,13 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCartStore();
-  const [quantity, setQuantity] = useState(1);
+  // خطوة البيع: ربع كيلو للمنتجات الوزنية وقطعة واحدة للقطع
+  const step =
+    product.step ?? (product.unit === "كيلو" ? DEFAULT_WEIGHT_STEP : 1);
+  const minQty = Math.max(product.minQty ?? step, step);
+  const [quantity, setQuantity] = useState(() =>
+    normalizeQty(1, step, minQty),
+  );
   const [added, setAdded] = useState(false);
 
   // الحصول على أول صورة - دعم القديم والجديد
@@ -28,6 +40,8 @@ export default function ProductCard({ product }: ProductCardProps) {
       unit: product.unit,
       image: mainImage,
       type: "product",
+      step,
+      minQty,
     });
 
     setAdded(true);
@@ -35,40 +49,45 @@ export default function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <div className="group bg-white rounded-xl md:rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col h-full">
+    <div className="ticket ticket-hover group flex h-full flex-col overflow-hidden">
       {/* صورة المنتج */}
-      <div className="relative h-40 sm:h-48 md:h-56 overflow-hidden bg-gray-50 shrink-0">
+      <div className="relative h-40 shrink-0 overflow-hidden border-b border-line bg-paper-deep sm:h-48 md:h-56">
         <Image
           src={mainImage}
           alt={product.name}
           fill
           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-contain p-2 group-hover:scale-105 transition-transform duration-500"
+          className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
         />
+
+        {/* نوع الوحدة — ختم */}
+        <span className="stamp absolute right-2.5 top-3 border-ink-400 bg-surface/90 text-ink-600">
+          {product.unit}
+        </span>
 
         {/* زر عرض التفاصيل */}
         <Link
           href={`/products/${product._id}`}
-          className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/20 transition-all duration-300 z-10"
+          className="absolute inset-0 z-10 flex items-center justify-center bg-ink-950/0 transition-colors duration-200 hover:bg-ink-950/15"
           aria-label={`عرض تفاصيل ${product.name}`}
         >
-          <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 backdrop-blur-sm text-indigo-700 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-lg">
-            <Eye className="w-3.5 h-3.5" />
+          <span className="flex items-center gap-1.5 rounded-[3px] border border-line bg-surface px-3 py-1.5 text-xs font-bold text-ink-900 opacity-0 shadow-ticket transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100">
+            <Eye className="h-3.5 w-3.5" />
             عرض التفاصيل
           </span>
         </Link>
 
         {/* شارة عدد الصور */}
         {product.images?.length > 1 && (
-          <div className="absolute bottom-2 left-2 z-20 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
+          <div className="num absolute bottom-2 left-2 z-20 rounded-[3px] border border-line bg-surface/95 px-2 py-0.5 text-[10px] font-bold text-ink-600">
             {product.images.length} صور
           </div>
         )}
 
         {/* حالة التوفر */}
         {!product.inStock && (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center z-20 text-center p-2">
-            <span className="bg-white text-red-600 px-2 py-1 md:px-5 md:py-1.5 rounded-full text-[10px] md:text-sm font-black shadow-xl transform -rotate-12 border border-red-600">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-ink-950/55 p-2 text-center">
+            <span className="stamp rotate-[-6deg] border-2 border-brand-700 bg-surface px-3 py-1.5 text-brand-700 md:px-4 md:text-sm">
               غير متوفر
             </span>
           </div>
@@ -76,50 +95,51 @@ export default function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* معلومات المنتج */}
-      <div className="p-3 md:p-5 flex flex-col grow">
-        <div className="flex flex-col sm:flex-row justify-between items-start mb-1 md:mb-2 gap-1">
-          <Link href={`/products/${product._id}`} className="flex-1 min-w-0">
-            <h3 className="text-sm md:text-lg font-black text-gray-800 line-clamp-1 hover:text-indigo-600 transition-colors">
-              {product.name}
-            </h3>
-          </Link>
-          <span className="text-[10px] md:text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded font-bold shrink-0">
-            {product.unit}
-          </span>
-        </div>
+      <div className="flex grow flex-col p-3 md:p-4">
+        <Link href={`/products/${product._id}`} className="min-w-0">
+          <h3 className="truncate text-sm font-bold text-ink-900 transition-colors hover:text-brand-700 md:text-base">
+            {product.name}
+          </h3>
+        </Link>
 
         {/* السعر */}
-        <div className="mb-3 md:mb-5">
-          <span className="text-lg md:text-2xl font-black text-indigo-600 flex items-baseline gap-1">
+        <div className="mb-3 mt-2 flex items-baseline gap-1 border-b border-line pb-2.5 md:mb-4">
+          <span className="num font-display text-xl font-bold text-ink-900 md:text-2xl">
             {product.price}
-            <span className="text-[10px] md:text-sm font-medium">جنيه</span>
+          </span>
+          <span className="text-[11px] font-semibold text-ink-500">
+            جنيه
           </span>
         </div>
 
         {product.inStock && (
-          <div className="mt-auto space-y-2 md:space-y-4">
+          <div className="mt-auto space-y-2 md:space-y-3">
             {/* التحكم في الكمية */}
-            <div className="flex items-center justify-between bg-gray-50 rounded-lg md:rounded-xl p-1 md:p-2 border border-gray-100">
-              <span className="hidden sm:inline text-xs md:text-sm font-bold text-gray-500 mr-1">
-                الكمية:
+            <div className="flex items-center justify-between">
+              <span className="hidden text-xs font-bold text-ink-500 sm:inline">
+                الكمية
               </span>
-              <div className="flex items-center justify-between w-full sm:w-auto gap-1 md:gap-3">
+              <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
                 <button
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center bg-white rounded md:rounded-lg text-gray-600 hover:text-red-500 shadow-sm border border-gray-100"
+                  onClick={() =>
+                    setQuantity((current) => stepQty(current, -1, step, minQty))
+                  }
+                  className="grid h-8 w-8 place-items-center rounded-[3px] border border-line bg-surface text-ink-600 transition-colors hover:border-ink-400 hover:text-brand-700"
                   aria-label="تقليل الكمية"
                 >
-                  <Minus className="w-3 h-3 md:w-4 md:h-4" />
+                  <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="text-xs md:text-base font-black text-gray-800 min-w-[1.2rem] text-center">
-                  {quantity}
+                <span className="num min-w-6 text-center text-sm font-bold text-ink-900 md:text-base">
+                  {formatQty(quantity)}
                 </span>
                 <button
-                  onClick={() => setQuantity(quantity + 1)}
-                  className="w-6 h-6 md:w-8 md:h-8 flex items-center justify-center bg-white rounded md:rounded-lg text-gray-600 hover:text-indigo-600 shadow-sm border border-gray-100"
+                  onClick={() =>
+                    setQuantity((current) => stepQty(current, 1, step, minQty))
+                  }
+                  className="grid h-8 w-8 place-items-center rounded-[3px] border border-line bg-surface text-ink-600 transition-colors hover:border-ink-400 hover:text-brand-700"
                   aria-label="زيادة الكمية"
                 >
-                  <Plus className="w-3 h-3 md:w-4 md:h-4" />
+                  <Plus className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -128,20 +148,20 @@ export default function ProductCard({ product }: ProductCardProps) {
             <button
               onClick={handleAddToCart}
               disabled={added}
-              className={`w-full py-2 md:py-3.5 rounded-lg md:rounded-xl font-bold flex items-center justify-center gap-1 md:gap-2 transition-all duration-300 transform active:scale-95 shadow-md text-xs md:text-base ${
+              className={`flex w-full items-center justify-center gap-1.5 rounded-[4px] border py-2.5 text-xs font-bold transition-all duration-150 active:translate-y-[1px] md:gap-2 md:py-3 md:text-sm ${
                 added
-                  ? "bg-gray-800 text-white"
-                  : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                  ? "border-ink-900 bg-ink-900 text-paper shadow-none"
+                  : "border-ink-900 bg-brand-700 text-white shadow-[2px_2px_0_#1c2a22] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0_#1c2a22]"
               }`}
             >
               {added ? (
                 <>
-                  <Check className="w-3 h-3 md:w-5 md:h-5" />
+                  <Check className="h-4 w-4 md:h-5 md:w-5" />
                   <span className="truncate">تمت الإضافة</span>
                 </>
               ) : (
                 <>
-                  <ShoppingCart className="w-3 h-3 md:w-5 md:h-5" />
+                  <ShoppingCart className="h-4 w-4 md:h-5 md:w-5" />
                   <span className="truncate">أضف للسلة</span>
                 </>
               )}

@@ -1,5 +1,6 @@
 import { getProducts } from "@/lib/api";
-import ProductCard from "@/components/ProductCard";
+import ProductsBrowser from "@/components/ProductsBrowser";
+import { Product } from "@/lib/types";
 import { ShoppingBag } from "lucide-react";
 
 export const metadata = {
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function ProductsPage() {
-  let products = [];
+  let products: Product[] = [];
 
   try {
     products = await getProducts();
@@ -20,34 +21,45 @@ export default async function ProductsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="container mx-auto px-4">
-        {/* العنوان */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <ShoppingBag className="w-8 h-8 text-indigo-600" />
-            <h1 className="text-4xl font-bold text-gray-800">المنتجات</h1>
+    <div className="min-h-screen bg-paper">
+      {/* رأس الصفحة */}
+      <section className="border-b border-line bg-surface">
+        <div className="container mx-auto px-4 py-10 md:py-14">
+          <div className="flex items-center gap-2.5">
+            <span className="h-[2px] w-7 bg-brand-700" />
+            <p className="text-xs font-bold text-brand-700">
+              كل اللي محتاجه في مكان واحد
+            </p>
           </div>
-          <p className="text-gray-600 text-lg">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-ink-900 md:text-4xl">
+              المنتجات
+            </h1>
+            {products.length > 0 && (
+              <span className="num stamp border-ink-400 text-ink-600">
+                {products.length} منتج
+              </span>
+            )}
+          </div>
+          <p className="mt-2 max-w-xl text-base text-ink-600 md:text-lg">
             تصفح جميع منتجاتنا من الطيور واللحوم الطازجة
           </p>
         </div>
+      </section>
 
-        {/* قائمة المنتجات */}
+      <div className="container mx-auto px-4 py-8 md:py-12">
         {products.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product: any) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
+          <ProductsBrowser products={products} />
         ) : (
-          <div className="bg-white rounded-lg shadow-md p-12 text-center">
-            <ShoppingBag className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-2xl font-bold text-gray-800 mb-2">
+          <div className="ticket p-12 text-center">
+            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-[4px] border border-line bg-paper">
+              <ShoppingBag className="h-7 w-7 text-brand-700" />
+            </div>
+            <h2 className="font-display text-2xl font-bold text-ink-900">
               لا توجد منتجات حالياً
-            </h3>
-            <p className="text-gray-600">
-              تأكد من تشغيل الباك إند أو تواصل مع الدعم الفني
+            </h2>
+            <p className="mt-2 text-ink-500">
+              جرّب تحديث الصفحة بعد شوية، أو كلمنا على 01016113879
             </p>
           </div>
         )}

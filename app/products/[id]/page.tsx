@@ -39,25 +39,31 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (!product) notFound();
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="rtl">
-      {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-100 px-4 py-3">
-        <div className="container mx-auto max-w-5xl flex items-center gap-1.5 text-sm text-gray-500">
-          <Link href="/" className="hover:text-indigo-600 transition-colors">
+    <div className="min-h-screen bg-paper" dir="rtl">
+      {/* مسار التنقل */}
+      <div className="border-b border-line bg-surface px-4 py-3">
+        <nav
+          aria-label="مسار التنقل"
+          className="container mx-auto flex max-w-5xl items-center gap-1.5 text-sm text-ink-500"
+        >
+          <Link href="/" className="transition-colors hover:text-brand-700">
             الرئيسية
           </Link>
-          <ChevronLeft className="w-3.5 h-3.5 opacity-40" />
+          <ChevronLeft className="h-3.5 w-3.5 opacity-40" />
           <Link
             href="/products"
-            className="hover:text-indigo-600 transition-colors"
+            className="transition-colors hover:text-brand-700"
           >
             المنتجات
           </Link>
-          <ChevronLeft className="w-3.5 h-3.5 opacity-40" />
-          <span className="text-gray-800 font-semibold truncate max-w-[200px]">
+          <ChevronLeft className="h-3.5 w-3.5 opacity-40" />
+          <span
+            aria-current="page"
+            className="max-w-[200px] truncate font-semibold text-ink-800"
+          >
             {product.name}
           </span>
-        </div>
+        </nav>
       </div>
 
       {/* محتوى الصفحة */}

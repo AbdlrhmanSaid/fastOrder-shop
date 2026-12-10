@@ -3,14 +3,39 @@ import Link from "next/link";
 import { getProducts, getOffers } from "@/lib/api";
 import ProductCard from "@/components/ProductCard";
 import OfferCard from "@/components/OfferCard";
-import { ArrowLeft, ShoppingBag, Tag, Truck } from "lucide-react";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Phone,
+  ShoppingBag,
+  Tag,
+  Truck,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const highlights = [
+  {
+    icon: Truck,
+    title: "توصيل لمنطقتك",
+    text: "اختر منطقتك في الخطوة الأخيرة وتظهرلك رسوم التوصيل",
+  },
+  {
+    icon: BadgeCheck,
+    title: "يتجهّز بعد الطلب",
+    text: "منتجات طازجة يتم تجهيزها وتوزينها بعد وصول طلبك",
+  },
+  {
+    icon: Tag,
+    title: "أسعار واضحة",
+    text: "السعر والكمية ظاهرين قبل الإضافة للسلة",
+  },
+];
+
 export default async function Home() {
-  let products = [];
-  let offers = [];
+  let products: any[] = [];
+  let offers: any[] = [];
 
   try {
     products = await getProducts();
@@ -19,135 +44,147 @@ export default async function Home() {
     console.error("Error fetching data:", error);
   }
 
-  // عرض أول 4 منتجات فقط
   const featuredProducts = products.slice(0, 4);
-  // عرض أول 3 عروض فقط
   const featuredOffers = offers.slice(0, 3);
+  const hasContent = featuredProducts.length > 0 || featuredOffers.length > 0;
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative pt-24 pb-20 md:pt-32 md:pb-28 flex items-center justify-center overflow-hidden bg-slate-900">
-        {/* خلفية داكنة ثابتة */}
-        <div className="absolute inset-0 bg-slate-900 h-screen"></div>
-        {/* أشكال هندسية خفيفة جداً لكسر الملل مع الالتزام بالألوان الثابتة */}
-        <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-600 rounded-full opacity-10 blur-3xl -translate-y-1/2 translate-x-1/3"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-indigo-500 rounded-full opacity-10 blur-3xl translate-y-1/3 -translate-x-1/3"></div>
+    <div className="min-h-screen bg-paper">
+      {/* Hero */}
+      <section className="border-b border-line">
+        <div className="container mx-auto grid items-center gap-10 px-4 py-10 md:grid-cols-2 md:gap-14 md:py-16">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="h-[2px] w-7 bg-brand-700" />
+              <p className="text-xs font-bold text-brand-700">
+                طيور ولحوم طازجة يوميًا
+              </p>
+            </div>
 
-        <div className="relative container mx-auto px-6 z-10 flex flex-col items-center text-center h-screen">
-          <div className="max-w-4xl mx-auto flex flex-col items-center">
-            <h1 className="text-5xl md:text-8xl font-black text-white mb-6 leading-tight tracking-tight">
-              أسرع وأسهل <br />
-              <span className="text-indigo-500 block mt-2">طريقة للطلب</span>
+            <h1 className="text-balance mt-5 font-display text-4xl font-bold leading-[1.18] tracking-tight text-ink-900 md:text-5xl lg:text-[3.5rem]">
+              اطلب طيورك ولحومك
+              <span className="block">من غير ما تخرج من البيت</span>
             </h1>
-            <p className="text-lg md:text-2xl text-slate-300 mb-12 max-w-2xl leading-relaxed">
-              نظام FastOrder لطلب احتيجاتك المفضلة أونلاين. نوفر لك أسرع تجربة
-              توصيل وأفضل العروض في مدينتك.
+
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-600 md:text-lg">
+              اختار من المنتجات أو العروض، أضف طلبك للسلة، وادفع عند الاستلام.
+              إحنا بنجهّز ونوصّل.
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/products"
-                className="group bg-indigo-600 hover:bg-indigo-500 text-white px-10 py-4 rounded-2xl font-black text-lg md:text-xl transition-all duration-300 transform hover:scale-105 flex items-center gap-3 shadow-xl shadow-indigo-900/50"
+                className="group inline-flex items-center gap-2 rounded-[4px] border border-ink-900 bg-brand-700 px-6 py-3.5 text-base font-bold text-white shadow-[3px_3px_0_#1c2a22] transition-all duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#1c2a22]"
               >
                 اطلب الآن
-                <ArrowLeft className="w-6 h-6 group-hover:-translate-x-2 transition-transform" />
+                <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
               </Link>
-
               <Link
                 href="/offers"
-                className="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20 px-10 py-4 rounded-2xl font-bold text-lg md:text-xl transition-all flex items-center gap-3"
+                className="inline-flex items-center gap-2 rounded-[4px] border border-ink-900 bg-surface px-6 py-3.5 text-base font-bold text-ink-900 shadow-[3px_3px_0_#1c2a22] transition-all duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#1c2a22]"
               >
-                تصفح العروض
-                <Tag className="w-6 h-6" />
+                <Tag className="h-4 w-4 text-brand-700" />
+                شوف العروض
               </Link>
             </div>
 
-            {/* المميزات */}
-            <div className="mt-16 flex flex-wrap justify-center gap-4 md:gap-6 text-white/90">
-              <div className="flex items-center gap-3 bg-white/5 backdrop-blur-sm px-6 py-3 rounded-xl border border-white/10 shadow-sm">
-                <div className="w-2.5 h-2.5 bg-indigo-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.8)]" />
-                <span className="text-sm md:text-base font-bold">
-                  توصيل سريع
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold text-ink-600">
+              <span className="inline-flex items-center gap-1.5">
+                <BadgeCheck className="h-4 w-4 text-brand-700" />
+                الدفع عند الاستلام
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <BadgeCheck className="h-4 w-4 text-brand-700" />
+                طلب من غير تسجيل
+              </span>
+              <a
+                href="tel:+201016113879"
+                className="inline-flex items-center gap-1.5 text-ink-700 transition-colors hover:text-brand-700"
+              >
+                <Phone className="h-4 w-4 text-brand-700" />
+                <span dir="ltr">01016113879</span>
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div className="ticket relative p-2">
+              <div className="relative aspect-4/3 overflow-hidden rounded-[3px] bg-paper-deep">
+                <Image
+                  src="/hero-poultry-photo.jpg"
+                  alt="دجاج ولحوم طازجة"
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 45vw"
+                  className="object-cover"
+                />
+                <span className="stamp absolute right-3 top-3 bg-surface/95 text-brand-700">
+                  طازج النهارده
                 </span>
               </div>
-              <div className="flex items-center gap-3 bg-white/5 backdrop-blur-sm px-6 py-3 rounded-xl border border-white/10 shadow-sm">
-                <div className="w-2.5 h-2.5 bg-indigo-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.8)]" />
-                <span className="text-sm md:text-base font-bold">
-                  جودة مضمونة
+
+              <div className="perforated mt-2 flex items-center justify-between px-1 pb-1 pt-3 text-xs font-bold text-ink-600">
+                <span className="inline-flex items-center gap-1.5">
+                  <Truck className="h-4 w-4 text-brand-700" />
+                  توصيل لكل المناطق المتاحة
                 </span>
-              </div>
-              <div className="flex items-center gap-3 bg-white/5 backdrop-blur-sm px-6 py-3 rounded-xl border border-white/10 shadow-sm">
-                <div className="w-2.5 h-2.5 bg-indigo-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.8)]" />
-                <span className="text-sm md:text-base font-bold">
-                  عروض يومية
-                </span>
+                <span className="num text-ink-400">3 خطوات</span>
               </div>
             </div>
+            <p className="mt-3 text-center text-xs font-medium text-ink-500">
+              أطباق تتجهّز بعد الطلب — الصور توضيحية للمنتجات
+            </p>
           </div>
         </div>
       </section>
 
-      {/* مميزات الخدمة */}
-      <section className="py-16 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="bg-indigo-50 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transform rotate-3">
-                <ShoppingBag className="w-8 h-8 text-indigo-600" />
+      {/* مميزات الخدمة — شريط سجل بفواصل */}
+      <section className="border-b border-line bg-surface">
+        <div className="container mx-auto grid px-4 md:grid-cols-3">
+          {highlights.map((item, index) => (
+            <div
+              key={item.title}
+              className={`flex items-start gap-3.5 py-6 md:px-6 md:py-8 ${
+                index > 0 ? "border-t border-line md:border-r md:border-t-0" : ""
+              }`}
+            >
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[4px] border border-line bg-paper text-ink-800">
+                <item.icon className="h-5 w-5" />
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">
-                خيارات متنوعة
-              </h3>
-              <p className="text-slate-500 font-medium">
-                تصفح قائمة واسعة من المنتجات والوجبات بكل سهولة
-              </p>
-            </div>
-
-            <div className="text-center p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="bg-indigo-50 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transform -rotate-3">
-                <Truck className="w-8 h-8 text-indigo-600" />
+              <div>
+                <h3 className="text-base font-bold text-ink-900">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink-500">
+                  {item.text}
+                </p>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">
-                توصيل سريع
-              </h3>
-              <p className="text-slate-500 font-medium">
-                نوصل طلبك لجميع المناطق في أسرع وقت وفي أفضل حالة
-              </p>
             </div>
-
-            <div className="text-center p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <div className="bg-indigo-50 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transform rotate-3">
-                <Tag className="w-8 h-8 text-indigo-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">
-                عروض حصرية
-              </h3>
-              <p className="text-slate-500 font-medium">
-                استمتع بخصومات وعروض مميزة بشكل يومي
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* العروض المميزة */}
+      {/* العروض */}
       {featuredOffers.length > 0 && (
-        <section className="py-16 bg-gray-50">
+        <section className="border-b border-line bg-paper py-12 md:py-16">
           <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-3xl font-bold text-gray-800">
-                العروض المميزة
-              </h2>
+            <div className="mb-8 flex items-end justify-between gap-4 border-b border-line pb-4">
+              <div>
+                <p className="text-xs font-bold text-brand-700">توفير أكتر</p>
+                <h2 className="mt-1 font-display text-2xl font-bold text-ink-900 md:text-3xl">
+                  العروض المتاحة
+                </h2>
+              </div>
               <Link
                 href="/offers"
-                className="text-indigo-600 hover:text-indigo-700 font-bold flex items-center gap-2"
+                className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-ink-700 transition-colors hover:text-brand-700 md:text-base"
               >
                 عرض الكل
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
               {featuredOffers.map((offer: any) => (
                 <OfferCard key={offer._id} offer={offer} />
               ))}
@@ -156,24 +193,27 @@ export default async function Home() {
         </section>
       )}
 
-      {/* المنتجات المميزة */}
+      {/* المنتجات */}
       {featuredProducts.length > 0 && (
-        <section className="py-16 bg-white">
+        <section className="bg-paper py-12 md:py-16">
           <div className="container mx-auto px-4">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-3xl font-bold text-gray-800">
-                المنتجات المميزة
-              </h2>
+            <div className="mb-8 flex items-end justify-between gap-4 border-b border-line pb-4">
+              <div>
+                <p className="text-xs font-bold text-brand-700">الأكثر طلبًا</p>
+                <h2 className="mt-1 font-display text-2xl font-bold text-ink-900 md:text-3xl">
+                  منتجات المتجر
+                </h2>
+              </div>
               <Link
                 href="/products"
-                className="text-indigo-600 hover:text-indigo-700 font-bold flex items-center gap-2"
+                className="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-ink-700 transition-colors hover:text-brand-700 md:text-base"
               >
                 عرض الكل
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4">
               {featuredProducts.map((product: any) => (
                 <ProductCard key={product._id} product={product} />
               ))}
@@ -182,14 +222,44 @@ export default async function Home() {
         </section>
       )}
 
-      {/* رسالة إذا لم تكن هناك بيانات */}
-      {products.length === 0 && offers.length === 0 && (
-        <section className="py-16">
-          <div className="container mx-auto px-4 text-center">
-            <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-8 max-w-2xl mx-auto">
-              <h3 className="text-2xl font-bold text-gray-800 mb-4">
-                جاري تحميل المنتجات...
+      {!hasContent && (
+        <section className="py-14">
+          <div className="container mx-auto px-4">
+            <div className="ticket mx-auto max-w-lg p-10 text-center">
+              <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-[4px] border border-line bg-paper">
+                <ShoppingBag className="h-6 w-6 text-brand-700" />
+              </div>
+              <h3 className="font-display text-lg font-bold text-ink-900">
+                مفيش منتجات أو عروض معروضة حاليًا
               </h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-500">
+                جرّب تحديث الصفحة بعد شوية، أو كلمنا على الأرقام اللي تحت.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* دعوة لطلب */}
+      {hasContent && (
+        <section className="bg-paper pb-14 md:pb-16">
+          <div className="container mx-auto px-4">
+            <div className="flex flex-col items-center justify-between gap-6 border border-ink-950 bg-ink-900 px-6 py-9 text-center shadow-[5px_5px_0_#a93327] md:flex-row md:px-10 md:py-10 md:text-right">
+              <div>
+                <h2 className="font-display text-xl font-bold text-paper md:text-2xl">
+                  عايز تطلب دلوقتي؟
+                </h2>
+                <p className="mt-2 text-sm text-ink-300">
+                  السلة بتتجهّز في خطوتين، والدفع عند الاستلام.
+                </p>
+              </div>
+              <Link
+                href="/products"
+                className="inline-flex shrink-0 items-center gap-2 rounded-[4px] border border-paper bg-paper px-6 py-3.5 text-base font-bold text-ink-900 shadow-[3px_3px_0_#a93327] transition-all duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[4px_4px_0_#a93327]"
+              >
+                ابدأ الطلب
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </section>

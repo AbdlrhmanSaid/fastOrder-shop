@@ -1,6 +1,7 @@
 // دوال للتعامل مع Local Storage
 
 import { CartItem, CustomerInfo } from "./types";
+import { normalizeQty } from "./quantity";
 
 // السلة
 export function getCart(): CartItem[] {
@@ -16,14 +17,25 @@ export function saveCart(cart: CartItem[]): void {
 
 export function addToCart(item: CartItem): void {
   const cart = getCart();
+  const step = item.step ?? 1;
+  const minQty = Math.max(item.minQty ?? step, step);
   const existingItem = cart.find(
     (i) => i.productId === item.productId && i.type === item.type,
   );
 
   if (existingItem) {
-    existingItem.quantity += item.quantity;
+    const existingStep = existingItem.step ?? step;
+    const existingMinQty = Math.max(existingItem.minQty ?? minQty, existingStep);
+
+    existingItem.step = existingStep;
+    existingItem.minQty = existingMinQty;
+    existingItem.quantity = normalizeQty(
+      existingItem.quantity + item.quantity,
+      existingStep,
+      existingMinQty,
+    );
   } else {
-    cart.push(item);
+    cart.push({ ...item, quantity: normalizeQty(item.quantity, step, minQty) });
   }
 
   saveCart(cart);
